@@ -1,0 +1,53 @@
+{
+  "name": "adamblansett/laravel-migration-lock-check",
+  "description": "Zero-downtime Laravel migration lock analyzer and CI safety guard for PostgreSQL and MySQL.",
+  "keywords": [
+    "laravel",
+    "migrations",
+    "postgresql",
+    "mysql",
+    "zero-downtime",
+    "locking",
+    "ci"
+  ],
+  "homepage": "https://github.com/adamblansett/laravel-migration-lock-check",
+  "license": "MIT",
+  "type": "library",
+  "authors": [
+    {
+      "name": "Adam Blansett",
+      "homepage": "https://github.com/adamblansett"
+    }
+  ],
+  "require": {
+    "php": "^8.2",
+    "illuminate/console": "^11.0|^12.0",
+    "illuminate/support": "^11.0|^12.0"
+  },
+  "require-dev": {
+    "orchestra/testbench": "^9.0|^10.0",
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "AdamBlansett\\MigrationLockCheck\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "AdamBlansett\\MigrationLockCheck\\Tests\\": "tests/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "AdamBlansett\\MigrationLockCheck\\MigrationLockCheckServiceProvider"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "vendor/bin/phpunit"
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
