@@ -93,11 +93,35 @@ final class MigrationLockAnalyzer
     /**
      * @param list<string>|null $ignoredRules
      */
+    public function analyzeDirectory(
+        string $directory,
+        ?string $driver = null,
+        ?bool $requireLockTimeout = null,
+        ?array $ignoredRules = null,
+        ?string $after = null,
+    ): MigrationAuditReport {
+        if (!is_dir($directory)) {
+            throw new InvalidArgumentException("Migration directory does not exist: {$directory}");
+        }
+
+        return $this->analyzePath(
+            path: $directory,
+            driver: $driver,
+            requireLockTimeout: $requireLockTimeout,
+            ignoredRules: $ignoredRules,
+            after: $after,
+        );
+    }
+
+    /**
+     * @param list<string>|null $ignoredRules
+     */
     public function analyzePath(
         string $path,
         ?string $driver = null,
         ?bool $requireLockTimeout = null,
         ?array $ignoredRules = null,
+        ?string $after = null,
     ): MigrationAuditReport {
         $resolvedDriver = $this->normalizeDriver($driver ?? $this->defaultDriver);
         $resolvedRequireTimeout = $requireLockTimeout ?? $this->defaultRequireLockTimeout;
@@ -107,7 +131,7 @@ final class MigrationLockAnalyzer
             throw new InvalidArgumentException("Migration path does not exist: {$path}");
         }
 
-        $files = $this->collectPhpFiles($path);
+        $files = $this->collectPhpFiles($path, $after);
         $findings = [];
 
         foreach ($files as $file) {
@@ -1431,25 +1455,33 @@ final class MigrationLockAnalyzer
     /**
      * @return list<string>
      */
-    private function collectPhpFiles(string $path): array
+    private function collectPhpFiles(string $path, ?string $after = null): array
     {
         if (is_file($path)) {
-            return [$path];
-        }
+            $files = [$path];
+        } else {
+            $files = [];
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($path, RecursiveDirectoryIterator::SKIP_DOTS),
+            );
 
-        $files = [];
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($path, RecursiveDirectoryIterator::SKIP_DOTS),
-        );
-
-        /** @var SplFileInfo $item */
-        foreach ($iterator as $item) {
-            if ($item->isFile() && strtolower($item->getExtension()) === 'php') {
-                $files[] = $item->getPathname();
+            /** @var SplFileInfo $item */
+            foreach ($iterator as $item) {
+                if ($item->isFile() && strtolower($item->getExtension()) === 'php') {
+                    $files[] = $item->getPathname();
+                }
             }
+
+            sort($files);
         }
 
-        sort($files);
+        if ($after !== null && trim($after) !== '') {
+            $threshold = basename(str_replace('\\', '/', trim($after)));
+            $files = array_values(array_filter(
+                $files,
+                static fn (string $file): bool => strcmp(basename($file), $threshold) > 0,
+            ));
+        }
 
         return $files;
     }

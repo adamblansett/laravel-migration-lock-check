@@ -48,6 +48,12 @@ php artisan migrate:lock-check
 # Scan a custom path for MySQL and emit JSON for CI pipelines
 php artisan migrate:lock-check --path=database/migrations --driver=mysql --json
 
+# Grandfather legacy migrations prior to a baseline filename in CI
+php artisan migrate:lock-check --after=2026_01_01_000000_foo.php --fail-on=high
+
+# Emit SARIF 2.1.0 JSON for GitHub Code Scanning
+php artisan migrate:lock-check --driver=pgsql --sarif > migration-locks.sarif
+
 # Fail CI (exit code 1) if any critical or high finding is detected
 php artisan migrate:lock-check --driver=pgsql --fail-on=high
 ```
@@ -56,7 +62,9 @@ php artisan migrate:lock-check --driver=pgsql --fail-on=high
 
 - `--path=` — Path to a migration file or directory (defaults to `database/migrations`).
 - `--driver=` — Target database driver: `pgsql` or `mysql` (defaults to `config('migration-lock-check.driver', 'pgsql')`).
+- `--after=` — Lexical migration filename cutoff (e.g. `2026_01_01_000000_foo.php`). Only migration filenames strictly after this cutoff are analyzed, allowing legacy migrations to be grandfathered during CI adoption.
 - `--json` — Output a machine-readable JSON audit report.
+- `--sarif` — Output a SARIF 2.1.0 JSON report (`LMIG-001`–`LMIG-008`) compatible with GitHub Code Scanning. Cannot be combined with `--json`.
 - `--fail-on=` — Exit with status `1` when any finding meets or exceeds the threshold (`critical`, `high`, `medium`, `low`). Exits `0` when omitted or when no finding meets the threshold.
 
 ### Inline Suppression & Configuration
@@ -83,11 +91,48 @@ return [
 ];
 ```
 
-### GitHub Actions Example
+### GitHub Actions Examples
+
+#### Fail CI on New Migrations (Grandfathering Legacy History)
 
 ```yaml
 - name: Check Laravel migration locks
-  run: php artisan migrate:lock-check --driver=pgsql --fail-on=high
+  run: |
+    php artisan migrate:lock-check \
+      --driver=pgsql \
+      --after=2026_01_01_000000_foo.php \
+      --fail-on=high
+```
+
+#### Upload SARIF 2.1.0 Results to GitHub Code Scanning
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+
+steps:
+  - uses: actions/checkout@v4
+
+  - name: Generate migration lock SARIF report
+    run: |
+      php artisan migrate:lock-check \
+        --driver=pgsql \
+        --after=2026_01_01_000000_foo.php \
+        --sarif > migration-locks.sarif
+
+  - name: Upload SARIF to GitHub Code Scanning
+    uses: github/codeql-action/upload-sarif@v3
+    with:
+      sarif_file: migration-locks.sarif
+      category: laravel-migration-lock-check
+
+  - name: Enforce migration lock gate
+    run: |
+      php artisan migrate:lock-check \
+        --driver=pgsql \
+        --after=2026_01_01_000000_foo.php \
+        --fail-on=high
 ```
 
 ---

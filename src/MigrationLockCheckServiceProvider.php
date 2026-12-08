@@ -6,6 +6,7 @@ namespace AdamBlansett\MigrationLockCheck;
 
 use AdamBlansett\MigrationLockCheck\Console\Commands\CheckMigrationLocksCommand;
 use AdamBlansett\MigrationLockCheck\Services\MigrationLockAnalyzer;
+use AdamBlansett\MigrationLockCheck\Services\SarifFormatter;
 use Illuminate\Support\ServiceProvider;
 
 final class MigrationLockCheckServiceProvider extends ServiceProvider
@@ -27,6 +28,10 @@ final class MigrationLockCheckServiceProvider extends ServiceProvider
                 defaultRequireLockTimeout: (bool) ($cfg['require_lock_timeout'] ?? true),
                 defaultIgnoredRules: $ignoredRules,
             );
+        });
+
+        $this->app->singleton(SarifFormatter::class, static function ($app): SarifFormatter {
+            return new SarifFormatter(basePath: $app->basePath());
         });
     }
 

@@ -239,4 +239,66 @@ PHP;
         $this->expectException(InvalidArgumentException::class);
         $analyzer->analyzePath($this->fixturePath('does-not-exist'));
     }
+
+    public function test_analyze_directory_scans_directory_and_rejects_non_directory(): void
+    {
+        $analyzer = new MigrationLockAnalyzer();
+        $report = $analyzer->analyzeDirectory($this->fixturePath('unsafe'));
+
+        $this->assertSame(3, $report->filesScanned);
+        $this->assertTrue($report->hasFindings());
+
+        $this->expectException(InvalidArgumentException::class);
+        $analyzer->analyzeDirectory(
+            $this->fixturePath('unsafe/2026_01_01_000001_unsafe_add_non_nullable_and_change.php'),
+        );
+    }
+
+    public function test_after_filter_excludes_legacy_migrations_lexically(): void
+    {
+        $analyzer = new MigrationLockAnalyzer();
+
+        $afterFirst = $analyzer->analyzeDirectory(
+            directory: $this->fixturePath('unsafe'),
+            after: '2026_01_01_000001_unsafe_add_non_nullable_and_change.php',
+        );
+        $this->assertSame(2, $afterFirst->filesScanned);
+        $ruleIdsAfterFirst = array_values(array_unique(array_map(
+            static fn (MigrationFinding $f): string => $f->ruleId,
+            $afterFirst->findings,
+        )));
+        $this->assertNotContains('LMIG-001', $ruleIdsAfterFirst);
+        $this->assertNotContains('LMIG-002', $ruleIdsAfterFirst);
+        $this->assertContains('LMIG-004', $ruleIdsAfterFirst);
+        $this->assertContains('LMIG-008', $ruleIdsAfterFirst);
+
+        $afterAll = $analyzer->analyzeDirectory(
+            directory: $this->fixturePath('unsafe'),
+            after: '2026_01_01_000003_unsafe_index_drop_rename.php',
+        );
+        $this->assertSame(0, $afterAll->filesScanned);
+        $this->assertSame([], $afterAll->findings);
+    }
+
+    public function test_after_filter_normalizes_path_input_and_ignores_blank_cutoff(): void
+    {
+        $analyzer = new MigrationLockAnalyzer();
+
+        $withPathCutoff = $analyzer->analyzePath(
+            path: $this->fixturePath('unsafe'),
+            after: 'database/migrations/2026_01_01_000002_unsafe_fk_and_backfill.php',
+        );
+        $this->assertSame(1, $withPathCutoff->filesScanned);
+        $files = array_values(array_unique(array_map(
+            static fn (MigrationFinding $f): string => basename($f->file),
+            $withPathCutoff->findings,
+        )));
+        $this->assertSame(['2026_01_01_000003_unsafe_index_drop_rename.php'], $files);
+
+        $withBlankCutoff = $analyzer->analyzePath(
+            path: $this->fixturePath('unsafe'),
+            after: '   ',
+        );
+        $this->assertSame(3, $withBlankCutoff->filesScanned);
+    }
 }
