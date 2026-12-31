@@ -2,6 +2,9 @@
 
 Zero-downtime Laravel migration lock analyzer and CI safety guard for PostgreSQL and MySQL. Statically inspects Laravel migration files (`Schema::table`, `Schema::create`, Blueprint chains, `DB::statement`, and Eloquent/DB backfills) to catch `ACCESS EXCLUSIVE` locks, table rewrites, missing timeouts, unindexed foreign keys, and rolling-deploy hazards before they reach production.
 
+> **Important Migration Safety Disclaimer (Test in Staging & Back Up First):**
+> `laravel-migration-lock-check` is an automated migration lock-analysis aid provided **"as is"**, without warranty of any kind, under the MIT License. Static checks **do not guarantee zero-downtime safety or prevent data loss**; always test migrations in staging against representative schema/data volumes and maintain verified backups before running in production.
+
 ---
 
 ## 60-Second Quickstart
