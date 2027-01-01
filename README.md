@@ -4,6 +4,8 @@ Zero-downtime Laravel migration lock analyzer and CI safety guard for PostgreSQL
 
 > **Important Migration Safety Disclaimer (Test in Staging & Back Up First):**
 > `laravel-migration-lock-check` is an automated migration lock-analysis aid provided **"as is"**, without warranty of any kind, under the MIT License. Static checks **do not guarantee zero-downtime safety or prevent data loss**; always test migrations in staging against representative schema/data volumes and maintain verified backups before running in production.
+> **AI & Automated Output Notice:** AI models and automated tools can make mistakes—outputs may be inaccurate, incomplete, outdated, or hallucinated and do not constitute financial, investment, accounting, tax, legal, or other professional advice. Always verify results independently with a qualified professional before acting or relying on them.
+> **No Liability (Use at Your Own Risk):** Neither the author nor any contributors shall be held liable for any direct, indirect, incidental, consequential, financial, or other damages, losses, penalties, or decisions arising from the use of or reliance on this software or its outputs.
 
 ---
 
